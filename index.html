@@ -195,6 +195,66 @@ function present(g,x,y,color,ribbon='#fff4dc',pattern=0){ // 18 x 18
 }
 let golden = false, teamProgress = 0;
 const room = $('room').getContext('2d');
+function chair(g,cx){
+  disc(g,'#00000044',cx,307,28,5);
+  framed(g,'#8f2f3d',cx-18,254,36,42); disc(g,INK,cx,256,20,8); disc(g,'#8f2f3d',cx,256,18,6);
+  box(g,'#a93e4c',cx-13,258,26,30); [[-7,266],[5,266],[-1,276]].forEach(([a,y])=>box(g,'#ffd166',cx+a,y,3,3));
+}
+function chairFront(g,cx){
+  framed(g,'#a93e4c',cx-18,291,36,11); box(g,'#c4525f',cx-18,291,36,3);
+  [-24,15].forEach(a=>{ framed(g,'#8f2f3d',cx+a,281,9,22); box(g,'#c4525f',cx+a,281,9,4) });
+  [-21,17].forEach(a=>framed(g,'#5a3a22',cx+a,304,4,4));
+}
+function cup(g,x,y,t){
+  box(g,INK,x-1,y-1,10,11); box(g,'#d84a4a',x,y,8,9); box(g,'#fff4dc',x,y,8,2); box(g,'#6b3f2a',x+1,y,6,1); box(g,INK,x+9,y+2,3,5); box(g,'#d84a4a',x+9,y+3,2,3);
+  for(let i=0;i<4;i++) box(g,'rgba(255,255,255,'+(.7-i*.14)+')',x+3+Math.sin(t/220+i)*2,y-4-i*4,2,3);
+}
+function snowman(g){
+  disc(g,'#00000044',512,277,17,4);
+  [[264,14,13],[246,11,10],[231,9,8]].forEach(([y,r,ry])=>{ disc(g,INK,512,y,r+2,ry+2); disc(g,'#f4f8ff',512,y,r,ry) });
+  framed(g,INK,505,214,14,10); box(g,'#d84a4a',505,220,14,3); box(g,INK,501,223,22,3);
+  box(g,INK,508,228,2,3); box(g,INK,514,228,2,3); box(g,'#ff8c2b',511,232,9,3);
+  box(g,'#3f9a68',503,238,18,5); box(g,'#3f9a68',516,242,5,12); [248,256,264].forEach(y=>box(g,INK,511,y,3,3));
+}
+function nutcracker(g){
+  disc(g,'#00000044',613,279,13,4);
+  framed(g,INK,606,218,14,15); box(g,'#ffd166',606,229,14,4); box(g,'#d84a4a',611,213,4,6);
+  framed(g,'#f2c9a0',607,235,12,10); box(g,INK,609,238,2,2); box(g,INK,615,238,2,2); box(g,'#fff4dc',608,242,10,6);
+  framed(g,'#c93f4c',605,249,16,15); box(g,'#ffd166',612,250,3,13); box(g,'#ffd166',605,259,16,3);
+  framed(g,'#2b4a8f',607,265,5,10); framed(g,'#2b4a8f',615,265,5,10); box(g,INK,605,274,8,4); box(g,INK,614,274,8,4);
+}
+function cat(g,t){
+  const b = Math.sin(t/650)>0 ? 2 : 0;
+  disc(g,'#00000044',566,291,25,4);
+  disc(g,INK,569,283-b/2,19,10+b/2); disc(g,'#e58a2b',569,283-b/2,17,8+b/2); [563,570,577].forEach(x=>box(g,'#b8641a',x,276-b,3,7));
+  disc(g,INK,553,283,11,9); disc(g,'#e58a2b',553,283,9,7);
+  [[545,272],[556,272]].forEach(([x,y])=>{ box(g,INK,x,y,7,6); box(g,'#e58a2b',x+2,y+2,3,4) });
+  box(g,INK,547,282,4,1); box(g,INK,555,282,4,1); box(g,'#d9609a',552,285,2,2);
+  box(g,INK,564,288,24,7); box(g,'#e58a2b',565,289,22,5); box(g,'#fff4dc',565,289,5,5);
+  for(let i=0;i<3;i++){ const k=(t/1400+i/3)%1, x=556+k*18, y=266-k*30; g.globalAlpha=1-k;
+    box(g,'#fff4dc',x,y,7,2); box(g,'#fff4dc',x+3,y+2,2,2); box(g,'#fff4dc',x,y+4,7,2); g.globalAlpha=1 }
+}
+function drawScene(g,t){
+  const list = [{z:277,draw:()=>snowman(g)},{z:278,draw:()=>nutcracker(g)},{z:292,draw:()=>cat(g,t)}];
+  const sitters = {};
+  const person_ = i => {
+    const bob = i===held||i.sit ? 0 : (Math.floor(t/(i.moving?150:600)+i.slot)%2)*2, y = i.y+bob;
+    person(g,i.x,y,i.avatar);
+    if(i.crown){ const c=y-9; box(g,INK,i.x+4,c,16,9); box(g,'#ffd166',i.x+6,c+4,12,3); [6,11,16].forEach(a=>box(g,'#ffd166',i.x+a,c+1,2,4)); box(g,'#d84a4a',i.x+11,c+5,2,2) }
+  };
+  const held_cup = i => { if(i.cup) cup(g,i.x+17,i.y+(i.sit?20:22)-((t+i.slot*900)%3500<600?6:0),t) };
+  items.forEach(i=>{
+    if(i!==held && i.kind==='p' && i.sit) sitters[i.x<100?0:1] = i;
+    else if(i!==held) list.push({z:i.y+i.h, draw:()=>{ if(i.kind==='p'){ person_(i); held_cup(i) } else present(g,i.x,i.y,i.color,i.ribbon,i.pattern) }});
+  });
+  [30,194].forEach((cx,n)=>list.push({z:306,draw:()=>{
+    const i = sitters[n];
+    chair(g,cx); if(i) person_(i); chairFront(g,cx);
+    if(i){ box(g,INK,cx-10,299,8,8); box(g,INK,cx+2,299,8,8); box(g,'#5a3a22',cx-8,301,4,4); box(g,'#5a3a22',cx+4,301,4,4); held_cup(i) }
+  }}));
+  list.sort((a,b)=>a.z-b.z).forEach(o=>o.draw());
+  if(held){ if(held.kind==='p'){ person_(held); held_cup(held) } else present(g,held.x,held.y,held.color,held.ribbon,held.pattern) }
+}
 function drawRoom(t){
   const g = room, on = n => (Math.floor(t/450)+n)%3, now = performance.now();
   // wall, wainscot, floor
@@ -204,7 +264,15 @@ function drawRoom(t){
   for(let x=8;x<640;x+=40){ box(g,'#75492f',x,218,26,24); box(g,'#966443',x+3,221,20,18) }
   box(g,'#6f432c',0,250,640,110); box(g,INK,0,250,640,3);
   for(let y=262,r=0;y<360;y+=16,r++){ box(g,'#5a3423',0,y,640,2); for(let x=(r%2)*60+20;x<640;x+=120) box(g,'#5a3423',x,y-14,2,14) }
-  disc(g,'#8f3342',325,292,170,30); disc(g,'#c7a27a',325,292,156,25); disc(g,'#a13d4b',325,292,144,21);
+  { const X=52,Y=266,W=536,H=76;
+    for(let y=Y+3;y<Y+H-2;y+=6){ box(g,'#e9d8b8',X-12,y,12,2); box(g,'#e9d8b8',X+W,y,12,2) }
+    framed(g,'#f3e6c8',X,Y,W,H);
+    box(g,'#b23a45',X,Y,W,13); box(g,'#b23a45',X,Y+H-13,W,13); box(g,'#b23a45',X,Y,13,H); box(g,'#b23a45',X+W-13,Y,13,H);
+    for(let x=X;x<X+W;x+=22){ box(g,'#2f6b4a99',x,Y,7,13); box(g,'#2f6b4a99',x,Y+H-13,7,13) }
+    for(let y=Y;y<Y+H;y+=22){ box(g,'#2f6b4a99',X,y,13,7); box(g,'#2f6b4a99',X+W-13,y,13,7) }
+    [[X,Y+5,W,2],[X,Y+H-7,W,2],[X+5,Y,2,H],[X+W-7,Y,2,H]].forEach(([a,b,c,d])=>box(g,'#ffd166aa',a,b,c,d));
+    for(let y=Y+19,r=0;y<Y+H-15;y+=7,r++) for(let x=X+19+(r%2)*6;x<X+W-17;x+=13){ box(g,'#fff6e0',x,y,4,2); box(g,'#dcc7a0',x+5,y+2,3,2) }
+  }
   // window with snowy view
   framed(g,'#d9b48a',248,30,144,118);
   box(g,'#141f48',256,38,128,102); box(g,'#22346b',256,90,128,50);
@@ -315,12 +383,7 @@ function drawRoom(t){
   // sentence sign
   box(g,INK,68,0,2,12); framed(g,'#fff4dc',48,12,44,26); box(g,'#fff4dc',56,38,8,6);
   [58,68,78].forEach((x,i)=>disc(g,i===Math.floor(t/500)%3?'#d84a4a':'#8d8290',x,25,4));
-  const order = [...items.values()].sort((a,b)=>(a===held)-(b===held) || (a.kind==='g')-(b.kind==='g') || a.floor-b.floor);
-  order.forEach(i=>{
-    if(i.kind==='p') person(g,i.x,i.y+(i===held||i.y<i.floor?0:(Math.floor(t/600+i.avatar)%2)*2),i.avatar);
-    else present(g,i.x,i.y,i.color,i.ribbon,i.pattern);
-    if(i.crown){ const y=i.y-9; box(g,INK,i.x+4,y,16,9); box(g,'#ffd166',i.x+6,y+4,12,3); [6,11,16].forEach(a=>box(g,'#ffd166',i.x+a,y+1,2,4)); box(g,'#d84a4a',i.x+11,y+5,2,2) }
-  });
+  drawScene(g,t);
 }
 const snow = $('snow'), sg = snow.getContext('2d');
 let flakes = [];
@@ -394,6 +457,7 @@ async function api(fn,args){
 
 /* ---------- living room: items, speech, sound, touch ---------- */
 const items = new Map();
+let lastStep = 0;
 let roomData = {}, held = null, curtain = 0, shakeUntil = 0, lastShake = null, flurry = [], bubbles = [], nextTalk = 0, synced = false;
 const pending = {};
 const CANDLES = [[28,30],[44,20],[172,22],[188,32]];
@@ -420,6 +484,43 @@ const sfx = {
   blow: () => tone(500,90,.2,'sine',.05)
 };
 
+const CHAIRS = [18,182];
+const isMug = x => x>=316 && x<=320;
+const rand = (a,b) => { const v = Math.sin(a*127.1+b*311.7)*43758.5453; return v-Math.floor(v) };
+const chairTaken = (x,me) => [...items.values()].some(o=>o!==me && o.kind==='p' && roomData[o.key]===x);
+// Wandering follows the clock, so every friend sees about the same thing without saving it.
+function plan(it,wall){
+  const T = 24, s = wall/1000+rand(it.id%9973,1)*T, n = Math.floor(s/T), r = rand(it.id%9973,n%9973);
+  const floor = 258+Math.round(rand(n%9973,it.id%97)*34), fire = {x:60+(it.slot*29)%100,floor};
+  if(r<.22) return s-n*T<9 ? {x:318+(it.slot%3-1)*20,floor:262} : {...fire,cup:true};
+  if(r<.5) return fire;
+  if(r<.7) return {x:470+(it.slot*31)%125,floor};
+  return {x:40+Math.round(rand(n%9973,it.id%89+5)*560),floor};
+}
+function goal(it,now){
+  const v = roomData[it.key];
+  const owner = CHAIRS.includes(v) && [...items.values()].find(o=>o.kind==='p' && roomData[o.key]===v);
+  if(owner===it) return {x:v,floor:262,sit:true,cup:now<it.cupUntil};
+  if(it.run){
+    const e = now-it.run;
+    if(e<4000) return {x:318,floor:262};
+    if(it.sitBack){
+      it.sitBack = false;
+      const free = CHAIRS.find(x=>!chairTaken(x,it));
+      if(free!==undefined){ it.run = 0; it.cupUntil = now+20000; it.last = free; setRoom(it.key,free); return {x:free,floor:262,sit:true,cup:true} }
+    }
+    if(e<18000) return {x:60+(it.slot*29)%100,floor:280,cup:true};
+    it.run = 0;
+  }
+  if(now<it.stayUntil) return {x:it.tx,floor:it.floor};
+  return plan(it,Date.now());
+}
+function walk(it,now,dt){
+  const to = goal(it,now), dx = to.x-it.x, dy = to.floor-it.floor, d = Math.hypot(dx,dy);
+  const k = d && !still ? Math.min(1,95*dt/d) : 1;
+  it.x += dx*k; it.floor += dy*k; it.y = it.floor;
+  it.moving = d>1.5; it.sit = !!to.sit && !it.moving; it.cup = !!to.cup;
+}
 function syncItems(){
   const {players,tasks} = state, seen = new Set(), saved = state.room || {};
   roomData = {...saved};
@@ -432,10 +533,23 @@ function syncItems(){
     else if(it!==held && it.tx!==x){ it.x = it.tx = x; it.y = Math.max(0,o.floor-60); it.vy = 0 }
     Object.assign(it,o);
   };
-  players.forEach((p,i)=>put('p'+p.id,{kind:'p',w:24,h:32,floor:258,avatar:p.avatar,phrases:p.phrases||[],crown:p.id===state.creator},30+i*27));
+  players.forEach((p,i)=>{
+    const key = 'p'+p.id, v = roomData[key] ?? null, now = performance.now();
+    seen.add(key);
+    let it = items.get(key);
+    const fresh = !it;
+    if(fresh){ it = {key,id:p.id,kind:'p',w:24,h:32,vy:0,run:0,stayUntil:0,cupUntil:0,last:v}; items.set(key,it) }
+    Object.assign(it,{slot:i,avatar:p.avatar,phrases:p.phrases||[],crown:p.id===state.creator});
+    if(fresh){ const at = goal(it,now); it.x = at.x; it.y = it.floor = at.floor; it.sit = !!at.sit; it.cup = !!at.cup }
+    else if(it!==held && v!==it.last){
+      it.last = v; it.run = 0; it.stayUntil = 0;
+      if(isMug(v)) it.run = now;
+      else if(v!==null && !CHAIRS.includes(v)){ it.tx = it.x = v; it.stayUntil = now+60000; it.y = it.floor-50; it.vy = 0; it.falling = true; it.sit = false }
+    }
+  });
   [...tasks].sort((a,b)=>a.id-b.id).slice(-112).forEach((t,i)=>{
     const col = i%28, row = Math.floor(i/28), a = (players.find(p=>p.id===t.player)?.avatar||0)%10;
-    put('g'+t.id,{kind:'g',w:18,h:18,floor:292+row*16,color:HATS[a],ribbon:a===7?'#d84a4a':(col%5===3?'#ffd166':'#fff4dc'),pattern:(col+row)%3},8+col*22+(row%2)*8);
+    put('g'+t.id,{kind:'g',w:18,h:18,floor:342-row*10,color:HATS[a],ribbon:a===7?'#d84a4a':(col%5===3?'#ffd166':'#fff4dc'),pattern:(col+row)%3},614-col*22-(row%2)*8);
   });
   for(const [k,it] of items) if(!seen.has(k)){ items.delete(k); if(it===held) held = null }
   if(lastShake!==null && roomData.shake && roomData.shake!==lastShake) shakeTree(false);
@@ -455,9 +569,11 @@ function shakeTree(mine){
   if(mine){ sfx.shake(); const n = Date.now(); lastShake = n; setRoom('shake',n) }
 }
 function stepRoom(now){
+  const dt = Math.min(.1,(now-(lastStep||now))/1000); lastStep = now;
   curtain += ((roomData.curtains?1:0)-curtain)*.14;
   for(const it of items.values()){
-    if(it===held || (it.y>=it.floor && it.vy===0)){ if(it!==held) it.y = it.floor; continue }
+    if(it.kind==='p' && !it.falling){ if(it!==held) walk(it,now,dt); continue }
+    if(it===held || (it.y>=it.floor && it.vy===0)){ if(it!==held){ it.y = it.floor; it.falling = false } continue }
     it.vy += .8; it.y += it.vy;
     if(it.y>=it.floor){
       it.y = it.floor;
@@ -495,7 +611,7 @@ $('room').onpointerdown = e => {
   if(!token || !state) return;
   const p = spot(e); press = {...p};
   held = itemAt(p) || null;
-  if(held){ held.dx = p.x-held.x; held.dy = p.y-held.y; held.vy = 0; $('room').setPointerCapture(e.pointerId); sfx.pick() }
+  if(held){ held.wasSeated = !!held.sit; held.sit = false; held.run = 0; held.falling = false; held.dx = p.x-held.x; held.dy = p.y-held.y; held.vy = 0; $('room').setPointerCapture(e.pointerId); sfx.pick() }
 };
 $('room').onpointermove = e => {
   const p = spot(e);
@@ -507,8 +623,20 @@ $('room').onpointermove = e => {
 function drop(){
   if(!held) return;
   const it = held; held = null; press = null;
-  it.x = it.tx = Math.round(it.x); it.loud = performance.now()+2000; it.vy = .1;
-  setRoom(it.key,it.x);
+  it.x = Math.round(it.x); it.loud = performance.now()+2000; it.vy = .1;
+  if(it.kind==='g'){ it.tx = it.x; return setRoom(it.key,it.x) }
+  const now = performance.now(), mid = it.x+12;
+  const seat = CHAIRS.find(x=>Math.abs(mid-(x+12))<30 && it.y>215 && !chairTaken(x,it));
+  let v = it.x;
+  it.stayUntil = 0; it.sitBack = false;
+  if(seat!==undefined){ v = seat; it.x = seat; it.y = it.floor = 262; it.vy = 0 }
+  else {
+    it.falling = true; it.floor = Math.max(258,Math.min(292,Math.round(it.y))); it.y = Math.min(it.y,it.floor);
+    if(mid>=280 && mid<=386 && it.y>=130){ v = roomData[it.key]===318 ? 319 : 318; it.run = now; it.sitBack = it.wasSeated }
+    else { if(CHAIRS.includes(v) || isMug(v)) v += 4; it.tx = v; it.stayUntil = now+60000 }
+  }
+  it.last = v;
+  setRoom(it.key,v);
 }
 $('room').onpointercancel = () => { press = null; drop() };
 $('room').onpointerup = e => {
