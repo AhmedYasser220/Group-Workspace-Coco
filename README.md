@@ -13,6 +13,8 @@ A cozy winter task tracker for friends. Finish a task, and a gift appears in the
 - 🎁 Every finished task adds a gift and earns 10 points
 - 🏆 Leaderboard and overview board for up to 10 friends
 - 🤫 A mystery present: the team creator hides a reward, and it opens when everyone hits the goal
+- 📝 A private task backlog: drag a task to Finished when it's done
+- ⏱️ A wall clock that opens a Pomodoro, countdown, stopwatch or plain clock
 - 💬 Little characters that say your sentences
 - 🖐️ Drag friends and gifts, shake the tree, close the curtains and blow out candles
 
@@ -31,7 +33,7 @@ To just try it, download `index.html` and `config.js` and open `index.html` (dem
 
 To play with friends:
 1. Create a free [Supabase](https://supabase.com) project.
-2. In **SQL Editor**, run `setup.sql`, `update.sql`, then `update3.sql`. Change the invite code in `setup.sql` before running it.
+2. In **SQL Editor**, run `setup.sql`, `update.sql`, then `update3.sql` and `update4.sql`. Change the invite code in `setup.sql` before running it.
 3. Put your Project URL and **publishable** (anon) key in `config.js`. Never use the secret key.
 4. Upload the files to GitHub and turn on **Settings → Pages**.
 

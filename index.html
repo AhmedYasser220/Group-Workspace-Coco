@@ -65,6 +65,29 @@ html,body{height:100%;overflow:hidden}
 #auth .card{max-width:420px}
 .panel .card{background:#ffffff14;backdrop-filter:none;-webkit-backdrop-filter:none}
 input,textarea{background:#141a3380}
+#sheet:has(#p-task:not([hidden])){width:min(860px,100%)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.cols>div{min-width:0;border:2px dashed #fff4dc44;border-radius:10px;padding:8px}
+.tasks{list-style:none;padding:0}
+.tasks li{border:2px solid var(--line);border-radius:8px;padding:6px;background:#141a3380}
+.grip{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;font-weight:bold}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row button{margin:0;width:auto;padding:2px 10px}
+.row input{width:80px;margin:0;padding:2px 6px}
+.over{background:#3f9a6855!important;border-color:var(--gold)!important}
+summary{cursor:pointer;margin:8px 0}
+.ghost{position:fixed;z-index:8;pointer-events:none;background:var(--cream);color:var(--night);padding:6px 10px;border:3px solid var(--red);border-radius:8px;max-width:220px}
+#dropbar{position:fixed;left:10px;right:10px;bottom:10px;z-index:7;text-align:center;padding:18px;background:#2f6b4a;border:3px dashed var(--gold);border-radius:12px}
+#focus{position:fixed;inset:0;z-index:8;background:#0b0d18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:56px 16px 16px;overflow:auto;text-align:center}
+#focus button,#focus select,#focus input{width:auto;background:transparent;border-color:#3a4166;border-radius:8px}
+#focus button{margin:3px}
+#focus button[aria-pressed=true],#f_start{border-color:var(--gold);color:var(--gold)}
+#focus select{max-width:100%;background:#0b0d18}
+#f_len{width:90px}
+#f_close{position:absolute;top:10px;right:10px}
+#f_time{font-size:clamp(56px,17vw,200px);font-weight:bold;line-height:1.1;font-variant-numeric:tabular-nums}
+#f_info{color:var(--muted);min-height:22px}
+#msg{z-index:9}
 </style>
 </head>
 <body>
@@ -72,7 +95,7 @@ input,textarea{background:#141a3380}
 <div class="lights" id="lights"></div>
 <div id="stage"><div id="scene">
   <canvas id="room" width="640" height="360" role="img" aria-label="A cozy winter room with a fireplace, tree, hot chocolate and gifts"></canvas>
-  <div id="spots" hidden><button type="button" class="spot" data-panel="p-board" aria-label="Overview board" style="left:67.188%;top:12.778%;width:11.250%;height:24.444%"><span>Board</span></button><button type="button" class="spot" data-panel="p-task" aria-label="Notebook: tasks" style="left:34.688%;top:46.667%;width:8.438%;height:18.333%"><span>Tasks</span></button><button type="button" class="spot" data-panel="p-leader" aria-label="Trophy: leaderboard" style="left:14.062%;top:15.000%;width:6.562%;height:15.000%"><span>Ranks</span></button><button type="button" class="spot" data-panel="p-reward" aria-label="Mystery present" style="left:65.625%;top:48.889%;width:11.250%;height:21.667%"><span>Mystery</span></button><button type="button" class="spot" data-panel="p-say" aria-label="Sign: my sentences" style="left:6.875%;top:1.667%;width:8.125%;height:14.444%"><span>Say</span></button></div>
+  <div id="spots" hidden><button type="button" class="spot" id="clockSpot" aria-label="Clock and focus timer" style="left:23.750%;top:1.667%;width:8.125%;height:18.333%"><span id="clockLabel">Timer</span></button><button type="button" class="spot" data-panel="p-board" aria-label="Overview board" style="left:67.188%;top:12.778%;width:11.250%;height:24.444%"><span>Board</span></button><button type="button" class="spot" data-panel="p-task" aria-label="Notebook: tasks" style="left:34.688%;top:46.667%;width:8.438%;height:18.333%"><span>Tasks</span></button><button type="button" class="spot" data-panel="p-leader" aria-label="Trophy: leaderboard" style="left:14.062%;top:15.000%;width:6.562%;height:15.000%"><span>Ranks</span></button><button type="button" class="spot" data-panel="p-reward" aria-label="Mystery present" style="left:65.625%;top:48.889%;width:11.250%;height:21.667%"><span>Mystery</span></button><button type="button" class="spot" data-panel="p-say" aria-label="Sign: my sentences" style="left:6.875%;top:1.667%;width:8.125%;height:14.444%"><span>Say</span></button></div>
 </div></div>
 <div id="hud" hidden><span id="hudText"></span><button type="button" id="mute" class="small alt"></button></div>
 <div id="auth" class="overlay" hidden>
@@ -95,16 +118,33 @@ input,textarea{background:#141a3380}
   <div id="sheet" role="dialog" aria-modal="true">
     <button type="button" id="x" aria-label="Close">✕</button>
     <section class="card panel" id="p-task" hidden>
-        <h2>Finished a task?</h2>
-        <form id="taskForm">
-          <input id="title" placeholder="Task title" aria-label="Task title" maxlength="60" required>
-          <textarea id="desc" placeholder="Short description (optional)" aria-label="Description" maxlength="200" rows="2"></textarea>
-          <input id="mins" type="number" min="1" max="1440" placeholder="Time spent (minutes)" aria-label="Minutes spent" required>
-          <button>Add my gift (+10 points)</button>
-        </form>
-      
-        <h2>My tasks this week</h2>
-        <ul id="mine"></ul>
+        <h2>My tasks</h2>
+        <div class="cols">
+          <div>
+            <h2>Backlog</h2>
+            <form id="backForm">
+              <input id="b_title" placeholder="Task to do" aria-label="Backlog task title" maxlength="60" required>
+              <input id="b_desc" placeholder="Short description (optional)" aria-label="Backlog description" maxlength="200">
+              <label class="muted">Estimated minutes<input id="b_mins" type="number" min="1" max="1440" value="25" required></label>
+              <button class="alt">Add to backlog</button>
+            </form>
+            <ul id="backlog" class="tasks"></ul>
+          </div>
+          <div id="done">
+            <h2>Finished this week</h2>
+            <p class="muted">Drag a task here, or press ✓ Done.</p>
+            <ul id="mine" class="tasks"></ul>
+          </div>
+        </div>
+        <details>
+          <summary>Already finished something? Quick add</summary>
+          <form id="taskForm">
+            <input id="title" placeholder="Task title" aria-label="Task title" maxlength="60" required>
+            <textarea id="desc" placeholder="Short description (optional)" aria-label="Description" maxlength="200" rows="2"></textarea>
+            <input id="mins" type="number" min="1" max="1440" placeholder="Time spent (minutes)" aria-label="Minutes spent" required>
+            <button>Add my gift (+10 points)</button>
+          </form>
+        </details>
         <button id="logout" class="alt">Log out</button>
       </section>
     <section class="card panel" id="p-reward" hidden>
@@ -142,6 +182,19 @@ input,textarea{background:#141a3380}
 </div>
 </div>
 <div id="reveal" hidden><div class="card" role="dialog" aria-label="Mystery reward"><canvas id="gift" width="24" height="24"></canvas><h2>The present is open!</h2><p id="prize"></p><button id="close">Yay!</button></div></div>
+<div id="focus" role="dialog" aria-label="Focus timer" hidden>
+  <button type="button" id="f_close" aria-label="Close timer">✕</button>
+  <div id="f_modes"><button type="button" data-mode="clock">Clock</button><button type="button" data-mode="pomo">Pomodoro</button><button type="button" data-mode="count">Countdown</button><button type="button" data-mode="watch">Stopwatch</button></div>
+  <div id="f_info"></div>
+  <div id="f_time"></div>
+  <div id="f_controls">
+    <label id="f_lenRow">Minutes <input id="f_len" type="number" min="1" max="600"></label>
+    <div><button type="button" id="f_start">Start</button><button type="button" id="f_reset">Reset</button></div>
+    <select id="f_task" aria-label="Link a backlog task"></select>
+    <button type="button" id="f_finish" class="alt" hidden></button>
+  </div>
+</div>
+<div id="dropbar" hidden>Drop here to finish ✓</div>
 <div id="msg" role="status" hidden></div>
 
 <script src="config.js"></script>
@@ -249,8 +302,9 @@ function drawScene(g,t){
   });
   [30,194].forEach((cx,n)=>list.push({z:306,draw:()=>{
     const i = sitters[n];
-    chair(g,cx); if(i) person_(i); chairFront(g,cx);
-    if(i){ box(g,INK,cx-10,299,8,8); box(g,INK,cx+2,299,8,8); box(g,'#5a3a22',cx-8,301,4,4); box(g,'#5a3a22',cx+4,301,4,4); held_cup(i) }
+    const small = f => { g.save(); g.translate(cx,308); g.scale(.75,.75); g.translate(-cx,-308); f(g,cx); g.restore() };
+    small(chair); if(i) person_(i); small(chairFront);
+    if(i){ box(g,INK,cx-9,300,7,7); box(g,INK,cx+2,300,7,7); box(g,'#5a3a22',cx-7,302,3,3); box(g,'#5a3a22',cx+4,302,3,3); held_cup(i) }
   }}));
   list.sort((a,b)=>a.z-b.z).forEach(o=>o.draw());
   if(held){ if(held.kind==='p'){ person_(held); held_cup(held) } else present(g,held.x,held.y,held.color,held.ribbon,held.pattern) }
@@ -264,14 +318,13 @@ function drawRoom(t){
   for(let x=8;x<640;x+=40){ box(g,'#75492f',x,218,26,24); box(g,'#966443',x+3,221,20,18) }
   box(g,'#6f432c',0,250,640,110); box(g,INK,0,250,640,3);
   for(let y=262,r=0;y<360;y+=16,r++){ box(g,'#5a3423',0,y,640,2); for(let x=(r%2)*60+20;x<640;x+=120) box(g,'#5a3423',x,y-14,2,14) }
-  { const X=52,Y=266,W=536,H=76;
-    for(let y=Y+3;y<Y+H-2;y+=6){ box(g,'#e9d8b8',X-12,y,12,2); box(g,'#e9d8b8',X+W,y,12,2) }
-    framed(g,'#f3e6c8',X,Y,W,H);
-    box(g,'#b23a45',X,Y,W,13); box(g,'#b23a45',X,Y+H-13,W,13); box(g,'#b23a45',X,Y,13,H); box(g,'#b23a45',X+W-13,Y,13,H);
-    for(let x=X;x<X+W;x+=22){ box(g,'#2f6b4a99',x,Y,7,13); box(g,'#2f6b4a99',x,Y+H-13,7,13) }
-    for(let y=Y;y<Y+H;y+=22){ box(g,'#2f6b4a99',X,y,13,7); box(g,'#2f6b4a99',X+W-13,y,13,7) }
-    [[X,Y+5,W,2],[X,Y+H-7,W,2],[X+5,Y,2,H],[X+W-7,Y,2,H]].forEach(([a,b,c,d])=>box(g,'#ffd166aa',a,b,c,d));
-    for(let y=Y+19,r=0;y<Y+H-15;y+=7,r++) for(let x=X+19+(r%2)*6;x<X+W-17;x+=13){ box(g,'#fff6e0',x,y,4,2); box(g,'#dcc7a0',x+5,y+2,3,2) }
+  { const X=52,Y=266,W=536,H=76, gold='#f2c14e', dark='#c99426';
+    for(let y=Y+3;y<Y+H-2;y+=6){ box(g,gold,X-12,y,12,2); box(g,gold,X+W,y,12,2) }
+    framed(g,'#a4232f',X,Y,W,H);
+    [[0,gold,3],[6,'#7c1824',7],[15,gold,2]].forEach(([m,c,n])=>{ box(g,c,X+m,Y+m,W-m*2,n); box(g,c,X+m,Y+H-m-n,W-m*2,n); box(g,c,X+m,Y+m,n,H-m*2); box(g,c,X+W-m-n,Y+m,n,H-m*2) });
+    for(let x=X+18;x<X+W-18;x+=14){ box(g,dark,x,Y+8,4,3); box(g,dark,x,Y+H-11,4,3) }
+    for(let x=X+52;x<X+W-30;x+=72){ const y=Y+H/2; [[2,12],[6,20],[10,26],[6,20],[2,12]].forEach(([h,w],r)=>box(g,r===2?gold:dark,x-w/2,y-10+r*4+(r>2?2:0),w,3)); box(g,'#fff1b8',x-2,y-2,4,4);
+      [[-28,-12],[28,-12],[-28,12],[28,12]].forEach(([a,b])=>{ box(g,gold,x+a-1,y+b-3,3,7); box(g,gold,x+a-3,y+b-1,7,3) }) }
   }
   // window with snowy view
   framed(g,'#d9b48a',248,30,144,118);
@@ -380,6 +433,11 @@ function drawRoom(t){
       else if((Math.floor(t/350)+i)%5===0){ box(g,'#fff6c8',x,y-3,2,8); box(g,'#fff6c8',x-3,y,8,2) }
     }
   }
+  // wall clock (opens the focus timer)
+  { const d=new Date(), arm=(a,len,c,w)=>{ for(let r=0;r<len;r+=2) box(g,c,178+Math.sin(a)*r-w/2,32-Math.cos(a)*r-w/2,w,w) };
+    disc(g,INK,178,32,24); disc(g,'#a9744e',178,32,22); disc(g,'#fff4dc',178,32,17);
+    for(let n=0;n<12;n+=3) box(g,INK,177+Math.sin(n*Math.PI/6)*14,31-Math.cos(n*Math.PI/6)*14,2,2);
+    arm((d.getHours()%12+d.getMinutes()/60)*Math.PI/6,9,INK,3); arm(d.getMinutes()*Math.PI/30,14,INK,2); arm(d.getSeconds()*Math.PI/30,15,'#d84a4a',1); disc(g,'#d84a4a',178,32,3); }
   // sentence sign
   box(g,INK,68,0,2,12); framed(g,'#fff4dc',48,12,44,26); box(g,'#fff4dc',56,38,8,6);
   [58,68,78].forEach((x,i)=>disc(g,i===Math.floor(t/500)%3?'#d84a4a':'#8d8290',x,25,4));
@@ -426,6 +484,13 @@ function demo(fn,a){
     const me = db.players.find(p=>String(p.id)===a.p_token);
     if(!me) return {error:'Please log in again.'};
     if(fn==='add_task') db.tasks.push({id:Date.now(),player:me.id,title:a.p_title,description:a.p_description,minutes:a.p_minutes,week});
+    db.backlog = db.backlog || [];
+    const own = db.backlog.find(b=>b.id===a.p_id && b.player===me.id);
+    if(fn==='add_backlog') db.backlog.push({id:Date.now(),player:me.id,title:a.p_title,description:a.p_description,minutes:a.p_minutes});
+    if(fn==='set_backlog_time' && own) own.minutes = a.p_minutes;
+    if(fn==='delete_backlog' && own) db.backlog = db.backlog.filter(b=>b!==own);
+    if(fn==='finish_backlog' && own){ db.tasks.push({id:Date.now(),player:me.id,title:own.title,description:own.description,minutes:a.p_minutes,week}); db.backlog = db.backlog.filter(b=>b!==own) }
+    if(fn==='set_task_time') db.tasks.forEach(t=>{ if(t.id===a.p_id && t.player===me.id) t.minutes = a.p_minutes });
     if(fn==='delete_task') db.tasks = db.tasks.filter(t=>!(t.id===a.p_id && t.player===me.id && t.week===week));
     const boss = Math.min(...db.players.map(p=>p.id));
     if(fn==='set_prize'){
@@ -438,7 +503,7 @@ function demo(fn,a){
     const now = db.tasks.filter(t=>t.week===week);
     const goal = db.goal || 50;
     if(db.prize && now.length>=goal && !db.opened.some(o=>o.week===week)){ db.opened.unshift({week,text:db.prize}); db.prize = db.hint = '' }
-    out = {me:me.id,week,goal,creator:boss,hint:db.hint||'',ready:!!db.prize,prize:me.id===boss?db.prize||'':'',room:db.room||{},opened:db.opened,tasks:now,
+    out = {me:me.id,week,goal,creator:boss,hint:db.hint||'',ready:!!db.prize,prize:me.id===boss?db.prize||'':'',room:db.room||{},opened:db.opened,tasks:now,backlog:db.backlog.filter(b=>b.player===me.id),
       players:db.players.map(p=>({id:p.id,name:p.name,avatar:p.avatar,phrases:p.phrases||[],total:db.tasks.filter(t=>t.player===p.id).length}))};
   }
   store.set('cq_demo',JSON.stringify(db));
@@ -500,14 +565,14 @@ function plan(it,wall){
 function goal(it,now){
   const v = roomData[it.key];
   const owner = CHAIRS.includes(v) && [...items.values()].find(o=>o.kind==='p' && roomData[o.key]===v);
-  if(owner===it) return {x:v,floor:262,sit:true,cup:now<it.cupUntil};
+  if(owner===it) return {x:v,floor:266,sit:true,cup:now<it.cupUntil};
   if(it.run){
     const e = now-it.run;
     if(e<4000) return {x:318,floor:262};
     if(it.sitBack){
       it.sitBack = false;
       const free = CHAIRS.find(x=>!chairTaken(x,it));
-      if(free!==undefined){ it.run = 0; it.cupUntil = now+20000; it.last = free; setRoom(it.key,free); return {x:free,floor:262,sit:true,cup:true} }
+      if(free!==undefined){ it.run = 0; it.cupUntil = now+20000; it.last = free; setRoom(it.key,free); return {x:free,floor:266,sit:true,cup:true} }
     }
     if(e<18000) return {x:60+(it.slot*29)%100,floor:280,cup:true};
     it.run = 0;
@@ -629,7 +694,7 @@ function drop(){
   const seat = CHAIRS.find(x=>Math.abs(mid-(x+12))<30 && it.y>215 && !chairTaken(x,it));
   let v = it.x;
   it.stayUntil = 0; it.sitBack = false;
-  if(seat!==undefined){ v = seat; it.x = seat; it.y = it.floor = 262; it.vy = 0 }
+  if(seat!==undefined){ v = seat; it.x = seat; it.y = it.floor = 266; it.vy = 0 }
   else {
     it.falling = true; it.floor = Math.max(258,Math.min(292,Math.round(it.y))); it.y = Math.min(it.y,it.floor);
     if(mid>=280 && mid<=386 && it.y>=130){ v = roomData[it.key]===318 ? 319 : 318; it.run = now; it.sitBack = it.wasSeated }
@@ -658,6 +723,154 @@ $('phraseForm').onsubmit = async e => {
   if(await call('set_phrases',{p_phrases:list})) say('Your character learned it!');
 };
 
+/* ---------- backlog ---------- */
+const edits = {}, saveTimers = {};
+let dragging = false, listSig = '';
+const clampMin = v => Math.max(1,Math.min(1440,Math.round(+v)||1));
+function timeRow(key,id,minutes,fn,step){
+  const row = el('div',null,'row'), input = el('input');
+  input.type = 'number'; input.min = 1; input.max = 1440; input.value = edits[key] ?? minutes; input.setAttribute('aria-label','Minutes');
+  const save = v => {
+    input.value = edits[key] = clampMin(v); clearTimeout(saveTimers[key]);
+    saveTimers[key] = setTimeout(async()=>{ const sent = edits[key]; if(sent===undefined) return; await call(fn,{p_id:id,p_minutes:sent}); if(edits[key]===sent) delete edits[key] },600);
+  };
+  input.onchange = () => save(input.value);
+  if(step) [['−',-5],['+',5]].forEach(([label,d],n)=>{ const b = el('button',label,'alt'); b.type = 'button'; b.setAttribute('aria-label',n?'Add 5 minutes':'Remove 5 minutes'); b.onclick = () => save(+input.value+d); row.append(b); if(!n) row.append(input) });
+  else row.append(input);
+  row.append(el('span','min','muted'));
+  return row;
+}
+async function finishTask(id,minutes){
+  const item = state?.backlog?.find(b=>b.id===id);
+  if(!item) return false;
+  const m = clampMin(minutes ?? edits['b'+id] ?? item.minutes);
+  clearTimeout(saveTimers['b'+id]); delete edits['b'+id];
+  const ok = await call('finish_backlog',{p_id:id,p_minutes:m});
+  if(ok){ say('Done! A new gift appeared.'); sfx.land() }
+  return ok;
+}
+function startDrag(e,item){
+  if(dragging || e.button>0) return;
+  e.preventDefault(); dragging = true;
+  const grip = e.currentTarget, ghost = el('div',item.title,'ghost'), zones = [$('done'),$('dropbar')];
+  const over = ev => zones.find(z=>{ const r = z.getBoundingClientRect(); return ev.clientX>=r.left && ev.clientX<=r.right && ev.clientY>=r.top && ev.clientY<=r.bottom });
+  const move = ev => { ghost.style.left = ev.clientX+10+'px'; ghost.style.top = ev.clientY-20+'px'; zones.forEach(z=>z.classList.toggle('over',z===over(ev))) };
+  const end = ev => {
+    const hit = ev.type==='pointerup' && over(ev);
+    grip.onpointermove = grip.onpointerup = grip.onpointercancel = null;
+    ghost.remove(); $('dropbar').hidden = true; zones.forEach(z=>z.classList.remove('over')); dragging = false;
+    if(hit) finishTask(item.id);
+  };
+  document.body.append(ghost); $('dropbar').hidden = false; move(e);
+  grip.setPointerCapture(e.pointerId); grip.onpointermove = move; grip.onpointerup = grip.onpointercancel = end;
+}
+function renderTasks(){
+  const backlog = state.backlog || [], mine = state.tasks.filter(t=>t.player===state.me);
+  fillTimerTasks();
+  const sig = JSON.stringify([backlog,mine]);
+  const typing = document.activeElement?.matches('.tasks input');
+  if(dragging || typing || sig===listSig) return;
+  listSig = sig;
+  $('backlog').replaceChildren(...(backlog.length ? backlog.map(b=>{
+    const li = el('li'), grip = el('div','⠿ '+b.title,'grip'), row = timeRow('b'+b.id,b.id,b.minutes,'set_backlog_time',true);
+    grip.onpointerdown = e => startDrag(e,b);
+    const done = el('button','✓ Done'), del = el('button','Delete'); done.type = del.type = 'button';
+    done.onclick = () => finishTask(b.id);
+    del.onclick = () => confirm('Delete "'+b.title+'"?') && call('delete_backlog',{p_id:b.id});
+    row.append(done,del); li.append(grip); if(b.description) li.append(el('div',b.description,'muted')); li.append(row); return li;
+  }) : [el('li','Nothing waiting. Add your next task.','muted')]));
+  $('mine').replaceChildren(...(mine.length ? mine.map(t=>{
+    const li = el('li',t.title), row = timeRow('t'+t.id,t.id,t.minutes,'set_task_time'), x = el('button','Delete'); x.type = 'button';
+    x.onclick = () => confirm('Delete "'+t.title+'"?') && call('delete_task',{p_id:t.id});
+    row.append(x); li.append(row); return li;
+  }) : [el('li','No tasks yet. Your first gift is waiting!','muted')]));
+}
+$('backForm').onsubmit = async e => {
+  e.preventDefault();
+  const button = e.submitter; button.disabled = true;
+  const ok = await call('add_backlog',{p_title:$('b_title').value.trim(),p_description:$('b_desc').value.trim(),p_minutes:clampMin($('b_mins').value)});
+  button.disabled = false;
+  if(ok){ e.target.reset(); say('Added to your backlog.') }
+};
+
+/* ---------- focus timer ---------- */
+const POMO = {focus:25,short:5,long:15};
+const blank = (mode='pomo',len=45) => ({mode,len,running:false,started:0,elapsed:0,phase:'focus',rounds:0,banked:0,task:'',done:false});
+let timerState = blank(), wake = null;
+try { timerState = {...blank(),...JSON.parse(store.get('cq_timer')||'{}')} } catch {}
+const saveTimer = () => store.set('cq_timer',JSON.stringify(timerState));
+const segment = () => timerState.elapsed+(timerState.running?Date.now()-timerState.started:0);
+const limit = () => timerState.mode==='pomo' ? POMO[timerState.phase]*60000 : timerState.mode==='count' ? timerState.len*60000 : Infinity;
+const focused = () => timerState.banked+(timerState.phase==='focus' ? Math.min(segment(),limit()) : 0);
+const clock = ms => { const t = Math.max(0,Math.ceil(ms/1000)), h = Math.floor(t/3600); return (h?h+':':'')+String(Math.floor(t/60)%60).padStart(2,'0')+':'+String(t%60).padStart(2,'0') };
+const chime = () => [660,880,1320].forEach((f,i)=>tone(f,f,.5,'sine',.1,i*.25));
+function fillTimerTasks(){
+  const list = state?.backlog || [], select = $('f_task'), sig = JSON.stringify(list.map(b=>[b.id,b.title]));
+  if(select.dataset.sig!==sig){
+    select.dataset.sig = sig;
+    select.replaceChildren(new Option('No linked task',''),...list.map(b=>new Option(b.title,b.id)));
+  }
+  if(state && timerState.task && !list.some(b=>String(b.id)===timerState.task)) timerState.task = '';
+  select.value = timerState.task;
+}
+async function stayAwake(){
+  const want = timerState.running && !$('focus').hidden && !document.hidden;
+  try {
+    if(want && !wake){ wake = 'pending'; wake = await navigator.wakeLock.request('screen'); wake.onrelease = () => wake = null }
+    else if(!want && wake && wake!=='pending'){ const w = wake; wake = null; await w.release() }
+  } catch { wake = null }
+}
+function tick(){
+  const T = timerState;
+  if(T.running && segment()>=limit()){
+    T.running = false;
+    if(T.mode==='pomo'){
+      if(T.phase==='focus'){ T.banked += limit(); T.rounds++; T.phase = T.rounds%4 ? 'short' : 'long'; say('Focus round done. Time for a break!') }
+      else { T.phase = 'focus'; say('Break over. Ready for the next round?') }
+      T.elapsed = 0;
+    } else { T.elapsed = limit(); T.done = true; say('Time is up!') }
+    chime(); saveTimer(); stayAwake();
+  }
+  const mode = T.mode, isClock = mode==='clock', now = new Date();
+  const text = isClock ? now.toLocaleTimeString('en-GB') : clock(mode==='watch' ? Math.floor(segment()/1000)*1000 : limit()-segment());
+  $('clockLabel').textContent = T.running ? (mode==='watch'?clock(Math.floor(segment()/1000)*1000):clock(limit()-segment())) : 'Timer';
+  if($('focus').hidden) return;
+  $('f_time').textContent = text;
+  $('f_info').textContent = isClock ? now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})
+    : mode==='pomo' ? (T.phase==='focus'?'Focus':T.phase==='short'?'Short break':'Long break')+' · rounds done: '+T.rounds
+    : T.done ? 'Time is up!' : mode==='count' ? 'Countdown' : 'Stopwatch';
+  [...$('f_modes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  $('f_controls').hidden = isClock;
+  $('f_lenRow').hidden = mode!=='count';
+  $('f_start').textContent = T.running ? 'Pause' : T.elapsed && !T.done ? 'Resume' : 'Start';
+  const minutes = Math.floor(focused()/60000);
+  $('f_finish').hidden = !T.task || minutes<1;
+  $('f_finish').textContent = '✓ Mark task finished ('+minutes+' min)';
+}
+function openTimer(){ closePanel(); $('focus').hidden = false; $('f_len').value = timerState.len; fillTimerTasks(); tick(); $('focus').requestFullscreen?.().catch(()=>{}); stayAwake() }
+function closeTimer(){ $('focus').hidden = true; if(document.fullscreenElement) document.exitFullscreen().catch(()=>{}); stayAwake() }
+function resetTimer(mode=timerState.mode){ const {len,task} = timerState; timerState = {...blank(mode,len),task}; saveTimer(); stayAwake(); tick() }
+$('clockSpot').onclick = openTimer;
+$('f_close').onclick = closeTimer;
+$('f_reset').onclick = () => resetTimer();
+[...$('f_modes').children].forEach(b=>b.onclick=()=>{ if(b.dataset.mode!==timerState.mode) resetTimer(b.dataset.mode) });
+$('f_len').onchange = () => { const len = Math.max(1,Math.min(600,Math.round(+$('f_len').value)||1)); $('f_len').value = timerState.len = len; resetTimer() };
+$('f_task').onchange = () => { timerState.task = $('f_task').value; saveTimer(); tick() };
+$('f_start').onclick = () => {
+  const T = timerState;
+  if(!muted) try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume() } catch {}
+  if(T.done){ T.elapsed = 0; T.done = false; T.banked = 0 }
+  if(T.running){ T.elapsed = segment(); T.running = false } else { T.started = Date.now(); T.running = true }
+  saveTimer(); stayAwake(); tick();
+};
+$('f_finish').onclick = async () => {
+  if(await finishTask(+timerState.task,Math.floor(focused()/60000))){ timerState.task = ''; resetTimer(); fillTimerTasks() }
+};
+addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('focus').hidden) closeTimer() });
+document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement && !$('focus').hidden) closeTimer() });
+document.addEventListener('visibilitychange',()=>{ tick(); stayAwake() });
+setInterval(tick,250);
+
 /* ---------- screens ---------- */
 let phrasesLoaded = false;
 let token = store.get('cq_token'), state = null, board = 'week', avatar = 0, timer;
@@ -667,7 +880,7 @@ function face(i){ const c = el('canvas'); c.width = 24; c.height = 32; person(c.
 function show(){ $('auth').hidden = !!state; $('app').hidden = !state; $('hud').hidden = $('spots').hidden = !state; if(!state) closePanel() }
 function closePanel(){ $('modal').hidden = true }
 function openPanel(id){ document.querySelectorAll('.panel').forEach(p=>p.hidden = p.id!==id); $('modal').hidden = false; if(id==='p-reward') fillPrize(); $('x').focus() }
-document.querySelectorAll('.spot').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));
+document.querySelectorAll('.spot[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));
 $('x').onclick = closePanel;
 $('modal').onclick = e => { if(e.target===$('modal')) closePanel() };
 addEventListener('keydown',e=>{ if(e.key==='Escape') closePanel() });
@@ -678,7 +891,7 @@ function fit(){
   if(!placed || w<=innerWidth){ $('stage').scrollLeft = Math.max(0,(w-innerWidth)/2); placed = true }
 }
 addEventListener('resize',fit); fit();
-function logout(){ token = null; state = null; golden = false; clearRoom(); phrasesLoaded = false; store.del('cq_token'); show() }
+function logout(){ closeTimer(); timerState = blank(); saveTimer(); listSig = ''; $('backlog').replaceChildren(); $('mine').replaceChildren(); token = null; state = null; golden = false; clearRoom(); phrasesLoaded = false; store.del('cq_token'); show() }
 
 async function call(fn,args={}){
   const res = await api(fn,{p_token:token,...args});
@@ -711,12 +924,7 @@ function render(){
   $('leaders').replaceChildren(...[...players].sort((a,b)=>score(b)-score(a)).map(p=>el('li',p.name+': '+score(p)+' pts')));
   $('wk').className = board==='week' ? '' : 'alt';
   $('all').className = board==='all' ? '' : 'alt';
-  const mine = tasks.filter(t=>t.player===me);
-  $('mine').replaceChildren(...(mine.length ? mine.map(t=>{
-    const li = el('li',t.title+' ('+t.minutes+' min)'), x = el('button','Delete','small');
-    x.onclick = () => confirm('Delete "'+t.title+'"?') && call('delete_task',{p_id:t.id});
-    li.append(x); return li;
-  }) : [el('li','No tasks yet. Your first gift is waiting!','muted')]));
+  renderTasks();
   $('board').replaceChildren(...players.map(p=>{
     const card = el('section',null,'card'), who = el('div',null,'who'), info = el('div');
     const own = tasks.filter(t=>t.player===p.id).sort((a,b)=>b.id-a.id);
