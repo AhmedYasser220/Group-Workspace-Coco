@@ -4,3 +4,4 @@ window.CQ_CONFIG = {
   url: "https://erbrqftmwrxtbdprgrcu.supabase.co",
   key: "sb_publishable_hyac9cFh09uK-rTXcyCKmQ_ObVk3u_j",
 };
+window.CQ_CONFIG.horses = { black: "Khalil", white: "Asia" };
