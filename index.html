@@ -972,9 +972,9 @@ function stableTap(p){
   if(n!==undefined) return loveHorse(n);
   if(golden && inside(p,484,200,60,48)) return reveal();
   if(inside(p,418,236,70,30)){ dogUntil = performance.now()+1800; [0,.18].forEach(d=>tone(420,180,.12,'square',.04,d)); return }
-  const tree = [[502,132],[404,112],[592,116]].find(([x,y])=>Math.hypot(p.x-x,p.y-y)<46);
+  const tree = [[490,138],[400,112],[570,114]].find(([x,y])=>Math.hypot(p.x-x,p.y-y)<46);
   if(tree){ sfx.shake(); for(let i=0;i<2;i++) spawnFood('almond',tree[0]-26+Math.random()*44,tree[1]+Math.random()*20);
-    for(let i=0;i<16;i++) dust.push({x:tree[0]-36+Math.random()*72,y:tree[1]-20+Math.random()*40,vx:(Math.random()-.5)*24,vy:55,life:1.6,c:i%3?'#fff6f8':'#ffc2d6'});
+    for(let i=0;i<16;i++) dust.push({x:tree[0]-36+Math.random()*72,y:tree[1]-20+Math.random()*40,vx:(Math.random()-.5)*24,vy:55,life:1.6,c:i%3?'#ffffff':'#f1ece6'});
     return }
   if(inside(p,536,316,100,44)){ sfx.pick(); spawnFood('carrot',Math.min(622,p.x-7),p.y-22) }
 }
@@ -1048,45 +1048,68 @@ function leafTree(g,x,y,r,apples,t){
   for(let i=0;i<34;i++){ const a = i*2.4, q = Math.sqrt((i+1)/34)*r*.95; box(g,i%3?'#6cc77c':'#1f5c3c',cx+Math.cos(a)*q,y+Math.sin(a)*q*.8-4,3,2) }
 
 }
-// Blossoming almond tree: dark forked trunk, airy pink clouds, fallen petals.
+// Blossoming almond tree, painted once into a sprite: smooth trunk, shaded white canopy.
+const treeCache = {};
+function treeSprite(seed){
+  if(treeCache[seed]) return treeCache[seed];
+  const make = () => { const c = document.createElement('canvas'); c.width = 160; c.height = 176; return c };
+  const wood = make(), crown = make(), w = wood.getContext('2d'), g = crown.getContext('2d');
+  const flip = seed%2 ? -1 : 1, X = a => 80+a*flip, Y = b => 64+b;
+  // trunk and limbs: tapered curves, dark edge then a lit side
+  const limbs = [];
+  const limb = (pts,from,to) => limbs.push([pts,from,to]);
+  limb([2,96,-9,66,0,44],17,11);
+  limb([0,46,-6,22,-32,6],10,4); limb([-24,12,-42,4,-52,-12],4,1.5); limb([-18,16,-22,-4,-18,-26],4,1.5);
+  limb([0,46,10,26,30,10],9,4); limb([24,14,42,8,52,-8],4,1.5); limb([14,24,10,0,16,-28],5,1.5);
+  limb([-1,44,-4,20,0,-6],6,2);
+  // flared foot
+  w.fillStyle = '#2a1712'; w.beginPath(); w.moveTo(X(-16),Y(98)); w.quadraticCurveTo(X(-6),Y(94),X(-7),Y(80)); w.lineTo(X(9),Y(80)); w.quadraticCurveTo(X(8),Y(94),X(20),Y(98)); w.fill();
+  // every outline first, then every fill, so joints stay seamless
+  [['#2a1712',3,0,0],['#5b3a2c',0,0,0],['#855940',0,.62,-1.5]].forEach(([col,grow,thin,shift])=>{
+    limbs.forEach(([[a,b,c,d,e,f],from,to])=>{
+      for(let i=0;i<=48;i++){ const u = i/48, v = 1-u, r = (from+(to-from)*u)/2;
+        w.fillStyle = col; w.beginPath(); w.arc(X(v*v*a+2*v*u*c+u*u*e)+shift,Y(v*v*b+2*v*u*d+u*u*f),thin ? r*(1-thin)*.75 : Math.max(.7,r+grow/2),0,7); w.fill() }
+    });
+    if(!grow && !thin){ w.fillStyle = col; w.beginPath(); w.moveTo(X(-12),Y(96)); w.quadraticCurveTo(X(-4),Y(93),X(-5),Y(80)); w.lineTo(X(7),Y(80)); w.quadraticCurveTo(X(6),Y(93),X(16),Y(96)); w.fill() }
+  });
+  // canopy: overlapping puffs, each lit from the upper left
+  const puffs = [[-18,-28,19],[14,-30,18],[0,-38,15],[-40,-10,17],[38,-12,17],[-2,-16,21],[-52,4,10],[52,0,11],[-28,4,14],[26,4,15],[1,-2,12]];
+  const cell = 2, cells = new Map();
+  puffs.forEach(([px,py,r],n)=>{
+    for(let y=-r-3;y<=r+3;y+=cell) for(let x=-r-3;x<=r+3;x+=cell){
+      const d = Math.hypot(x,y*1.12), edge = r+Math.sin(Math.atan2(y,x)*9+n+seed)*2.2;
+      if(d>edge) continue;
+      const light = (-x*.55-y)/r + (rand(x+px*3+seed,y+py*5)-.5)*.35;
+      const col = light>.62 ? '#ffffff' : light>.12 ? '#faf4f1' : light>-.42 ? '#eadfe6' : '#cdbfd2';
+      cells.set((Math.round((X(px)+x)/cell))+','+Math.round((Y(py)+y)/cell),col);
+    }
+  });
+  cells.forEach((col,k)=>{
+    const [cx,cy] = k.split(',').map(Number);
+    if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>!cells.has((cx+a)+','+(cy+b)))){ g.fillStyle = '#a593b0'; g.fillRect(cx*cell,cy*cell,cell,cell) }
+    else { g.fillStyle = col; g.fillRect(cx*cell,cy*cell,cell,cell) }
+  });
+  // small five-petal flowers with rose hearts, and a few gaps showing the branches
+  puffs.forEach(([px,py,r],n)=>{
+    for(let i=0;i<Math.round(r/3);i++){
+      const an = i*2.4+n+seed, d = Math.sqrt((i+.6)/Math.round(r/3))*r*.72, x = Math.round(X(px)+Math.cos(an)*d), y = Math.round(Y(py)+Math.sin(an)*d*.85);
+      g.fillStyle = '#d9c3d3'; g.fillRect(x-3,y,8,4); g.fillRect(x-1,y-2,4,8);
+      g.fillStyle = '#ffffff'; g.fillRect(x-3,y-1,3,3); g.fillRect(x+2,y-1,3,3); g.fillRect(x-1,y-3,4,3); g.fillRect(x-1,y+2,4,3);
+      g.fillStyle = '#c8486a'; g.fillRect(x,y,2,2);
+    }
+  });
+  const twig = (a,b,c,d) => { g.strokeStyle = '#4a2e24'; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(a),Y(b)); g.quadraticCurveTo(X((a+c)/2+4),Y((b+d)/2),X(c),Y(d)); g.stroke() };
+  twig(-16,12,-22,-8); twig(12,14,22,-6); twig(-2,8,4,-16); twig(-30,6,-44,0); twig(30,10,44,2);
+  return treeCache[seed] = {wood,crown};
+}
 function almondTree(g,x,y,r,t){
-  const base = y+r*.6+70, sway = still ? 0 : Math.sin(t/900+x)*1.6, k = r/36;
-  disc(g,'#00000030',x,base,r,5);
-  for(let i=0;i<70;i++) box(g,i%3?'#f7dbe6':'#fff6f8',x+Math.cos(i*2.4)*Math.sqrt(i/70)*r*1.5,base+Math.sin(i*2.4)*Math.sqrt(i/70)*9,2,2);
-  const limb = (x1,y1,x2,y2,r1,r2) => capsule(g,'#3a2721',[x1,y1,x2,y2,r1,r2]);
-  const X = a => x+a*k, Y = b => y+b*k;
-  limb(x+2,base-2,x-3,y+46,7,6);
-  limb(x-3,y+46,X(-16),Y(20),5,4); limb(X(-16),Y(20),X(-36),Y(2),4,2); limb(X(-16),Y(20),X(-14),Y(-18),3,1);
-  limb(x-3,y+46,X(12),Y(22),5,3); limb(X(12),Y(22),X(36),Y(0),3,2); limb(X(12),Y(22),X(8),Y(-28),3,1);
-  limb(X(-34),Y(4),X(-48),Y(-14),2,1); limb(X(34),Y(2),X(48),Y(-18),2,1);
-  limb(x+2,base-6,x-13,base+1,5,2); limb(x+3,base-6,x+17,base+1,4,2);
-  for(let j=y+52,n=0;j<base-8;j+=7,n++){ box(g,'#6b4a3c',x-4+(n%2)*3,j,2,5); box(g,'#22140f',x+1+(n%3),j+3,3,2) }
-  [[-48,-10],[-30,-20],[-6,-30],[20,-26],[42,-12],[0,-6]].forEach(([a,b])=>disc(g,'#c9668f66',X(a)+sway,Y(b),Math.round(15*k),Math.round(11*k)));
-  limb(x-3,y+46,X(-16),Y(20),4,3); limb(x-3,y+46,X(12),Y(22),4,3);
-  // blossom clusters on the branch ends, with sky showing between them
-  const spots = [[-48,-12,13],[-34,0,15],[-28,-22,17],[-14,-36,15],[2,-20,19],[10,-40,14],[24,-24,17],[40,-12,15],[50,-24,10],[36,6,12],[-12,-2,14],[14,4,12],[-44,10,9]];
-  spots.forEach(([a,b,q],j)=>{
-    const cx = X(a)+sway*(1+j%3*.3), cy = Y(b), R = q*k;
-    for(let i=0;i<30;i++){
-      const an = i*2.4+j, d = Math.sqrt((i+.5)/30)*R, px = Math.round(cx+Math.cos(an)*d), py = Math.round(cy+Math.sin(an)*d*.8);
-      const c = ['#e08aab','#f2a9c4','#f7c3d6','#fbdbe7','#fff2f6'][Math.min(4,Math.max(0,Math.floor((R-(py-cy)-(px-cx)*.4)/(R*.5))+(i%3===0?1:0)))];
-      box(g,c,px-2,py-1,5,3); box(g,c,px-1,py-2,3,5);
-      if(i%6===0) box(g,'#a83f66',px,py,1,1);
-    }
-  });
-  // open flowers on top of the clusters
-  spots.forEach(([a,b,q],j)=>{
-    for(let i=0;i<3;i++){
-      const an = i*2.4+j*1.7, d = q*k*(.25+i*.27), px = Math.round(X(a)+sway*(1+j%3*.3)+Math.cos(an)*d), py = Math.round(Y(b)+Math.sin(an)*d*.8), c = (i+j)%3 ? '#fff4f8' : '#f7a8c6';
-      [[0,-3],[3,-1],[2,3],[-2,3],[-3,-1]].forEach(([u,v])=>box(g,c,px+u-1,py+v-1,3,3));
-      box(g,'#b0386a',px-1,py-1,2,2); box(g,'#ffd166',px,py,1,1);
-    }
-  });
-  // thin twigs poking out of the blossom, and a few drifting petals
-  [[-48,-14,-58,-28],[-14,-36,-18,-54],[10,-40,16,-57],[40,-14,56,-30],[-34,0,-56,0]].forEach(([a,b,c,d])=>{
-    limb(X(a),Y(b),X(c)+sway,Y(d),2,2); [.5,1].forEach(f=>{ const px = X(a+(c-a)*f)+sway, py = Y(b+(d-b)*f); box(g,'#f7c3d6',px-2,py-2,4,4) });
-  });
-  if(!still) for(let i=0;i<4;i++){ const f = (t/5200+i/4+x/900)%1; box(g,'#fbdbe7',x-r+i*r*.6+Math.sin(f*9+i)*8,y+f*(base-y),3,2) }
+  const k = r/36, s = treeSprite(Math.round(x)%7), sway = still ? 0 : Math.round(Math.sin(t/1100+x)*1.4);
+  const base = y+r*.6+70, left = x-80*k, top = base-160*k;
+  disc(g,'#00000030',x,base,r,4);
+  for(let i=0;i<55;i++) box(g,i%3?'#f1ece9':'#ffffff',x+Math.cos(i*2.4)*Math.sqrt(i/55)*r*1.35,base+Math.sin(i*2.4)*Math.sqrt(i/55)*7,2,2);
+  g.drawImage(s.wood,left,top,160*k,176*k);
+  g.drawImage(s.crown,left+sway,top,160*k,176*k);
+  if(!still) for(let i=0;i<3;i++){ const f = (t/5600+i/3+x/900)%1; box(g,'#ffffff',x-r+i*r*.8+Math.sin(f*9+i)*7,y+f*(base-y),3,2) }
 }
 function drawStable(g,t){
   const d = new Date(), hr = skyHour(d);
@@ -1125,7 +1148,7 @@ function drawStable(g,t){
     // grass and wildflowers
     for(let i=0;i<70;i++){ const x = 336+(i*71)%300, y = 204+(i*29)%44; box(g,night?'#1d4230':'#4b9446',x,y,2,5); box(g,night?'#1d4230':'#4b9446',x+3,y+2,2,3);
       if(i%5===0) disc(g,['#ffffff','#ffd166','#ff8fb0','#b99cf0'][i%4],x+7,y+3,3) }
-    almondTree(g,502,132,28,t); almondTree(g,404,112,35,t); almondTree(g,592,116,40,t);
+    almondTree(g,490,138,26,t); almondTree(g,400,112,36,t); almondTree(g,570,114,36,t);
   }
   // barn wall
   box(g,'#6e3f24',0,28,330,224);
