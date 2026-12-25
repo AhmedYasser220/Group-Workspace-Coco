@@ -862,7 +862,7 @@ function stepHorses(dt){
       tone(140,45,.22,'sine',.16); falling = null;
     }
   }
-  dust.forEach(d=>{ d.x += d.vx*dt; d.y -= 14*dt; d.life -= 1.3*dt }); dust = dust.filter(d=>d.life>0);
+  dust.forEach(d=>{ d.x += d.vx*dt; d.y += (d.vy ?? -14)*dt; d.life -= 1.3*dt }); dust = dust.filter(d=>d.life>0);
 }
 
 function syncStable(){
@@ -972,8 +972,10 @@ function stableTap(p){
   if(n!==undefined) return loveHorse(n);
   if(golden && inside(p,484,200,60,48)) return reveal();
   if(inside(p,418,236,70,30)){ dogUntil = performance.now()+1800; [0,.18].forEach(d=>tone(420,180,.12,'square',.04,d)); return }
-  const tree = [[408,112],[594,118]].find(([x,y])=>Math.hypot(p.x-x,p.y-y)<46);
-  if(tree){ sfx.shake(); for(let i=0;i<2;i++) spawnFood('apple',tree[0]-26+Math.random()*44,tree[1]+Math.random()*20); return }
+  const tree = [[502,132],[404,112],[592,116]].find(([x,y])=>Math.hypot(p.x-x,p.y-y)<46);
+  if(tree){ sfx.shake(); for(let i=0;i<2;i++) spawnFood('almond',tree[0]-26+Math.random()*44,tree[1]+Math.random()*20);
+    for(let i=0;i<16;i++) dust.push({x:tree[0]-36+Math.random()*72,y:tree[1]-20+Math.random()*40,vx:(Math.random()-.5)*24,vy:55,life:1.6,c:i%3?'#fff6f8':'#ffc2d6'});
+    return }
   if(inside(p,536,316,100,44)){ sfx.pick(); spawnFood('carrot',Math.min(622,p.x-7),p.y-22) }
 }
 
@@ -1030,7 +1032,8 @@ function bucket(g,x){ disc(g,'#00000033',x,322,15,3); framed(g,'#8a5a2c',x-11,30
 function crown(g,i,y){ if(!i.crown) return; const c=y-9; box(g,INK,i.x+4,c,16,9); box(g,'#ffd166',i.x+6,c+4,12,3); [6,11,16].forEach(a=>box(g,'#ffd166',i.x+a,c+1,2,4)); box(g,'#d84a4a',i.x+11,c+5,2,2) }
 function food(g,i){
   const x = Math.round(i.x), y = Math.round(i.y);
-  if(i.type==='apple'){ disc(g,INK,x+7,y+8,8,8); disc(g,'#d9353f',x+7,y+8,6,6); box(g,'#ff8a8a',x+3,y+4,3,3); box(g,'#5a3a22',x+6,y-1,2,4); box(g,'#3f9a68',x+8,y,5,3) }
+  if(i.type==='almond'){ capsule(g,INK,[x+4,y+4,x+10,y+12,5,2],2); capsule(g,'#b5773f',[x+4,y+4,x+10,y+12,5,2]); box(g,'#d9a066',x+2,y+2,3,4); [[6,6],[8,9],[5,9]].forEach(([a,b])=>box(g,'#7d4a22',x+a,y+b,1,2)) }
+  else if(i.type==='apple'){ disc(g,INK,x+7,y+8,8,8); disc(g,'#d9353f',x+7,y+8,6,6); box(g,'#ff8a8a',x+3,y+4,3,3); box(g,'#5a3a22',x+6,y-1,2,4); box(g,'#3f9a68',x+8,y,5,3) }
   else { capsule(g,INK,[x+10,y+5,x+2,y+13,4,1],1); capsule(g,'#ff8c2b',[x+10,y+5,x+2,y+13,4,1]); box(g,'#c9641a',x+6,y+8,4,1); box(g,'#3f9a68',x+9,y,3,5); box(g,'#3f9a68',x+12,y+1,3,4) }
 }
 function leafTree(g,x,y,r,apples,t){
@@ -1043,7 +1046,47 @@ function leafTree(g,x,y,r,apples,t){
   [['#163f2a',1,0,0,3],['#24704a',1,0,0,0],['#31925a',.78,-3,-4,0],['#49ad68',.46,-6,-8,0]].forEach(([c,k,dx,dy,grow])=>
     clumps.forEach(([a,b,q])=>disc(g,c,Math.round(cx+a*r+dx),Math.round(y+b*r+dy),Math.round(q*r*k)+grow)));
   for(let i=0;i<34;i++){ const a = i*2.4, q = Math.sqrt((i+1)/34)*r*.95; box(g,i%3?'#6cc77c':'#1f5c3c',cx+Math.cos(a)*q,y+Math.sin(a)*q*.8-4,3,2) }
-  if(apples) [[-22,-8],[4,-24],[24,4],[-6,12],[-30,16],[14,-6],[30,18]].forEach(([a,b])=>{ disc(g,INK,cx+a,y+b,5); disc(g,'#e0404a',cx+a,y+b,3); box(g,'#ffb0b0',cx+a-2,y+b-2,2,2) });
+
+}
+// Blossoming almond tree: dark forked trunk, airy pink clouds, fallen petals.
+function almondTree(g,x,y,r,t){
+  const base = y+r*.6+70, sway = still ? 0 : Math.sin(t/900+x)*1.6, k = r/36;
+  disc(g,'#00000030',x,base,r,5);
+  for(let i=0;i<70;i++) box(g,i%3?'#f7dbe6':'#fff6f8',x+Math.cos(i*2.4)*Math.sqrt(i/70)*r*1.5,base+Math.sin(i*2.4)*Math.sqrt(i/70)*9,2,2);
+  const limb = (x1,y1,x2,y2,r1,r2) => capsule(g,'#3a2721',[x1,y1,x2,y2,r1,r2]);
+  const X = a => x+a*k, Y = b => y+b*k;
+  limb(x+2,base-2,x-3,y+46,7,6);
+  limb(x-3,y+46,X(-16),Y(20),5,4); limb(X(-16),Y(20),X(-36),Y(2),4,2); limb(X(-16),Y(20),X(-14),Y(-18),3,1);
+  limb(x-3,y+46,X(12),Y(22),5,3); limb(X(12),Y(22),X(36),Y(0),3,2); limb(X(12),Y(22),X(8),Y(-28),3,1);
+  limb(X(-34),Y(4),X(-48),Y(-14),2,1); limb(X(34),Y(2),X(48),Y(-18),2,1);
+  limb(x+2,base-6,x-13,base+1,5,2); limb(x+3,base-6,x+17,base+1,4,2);
+  for(let j=y+52,n=0;j<base-8;j+=7,n++){ box(g,'#6b4a3c',x-4+(n%2)*3,j,2,5); box(g,'#22140f',x+1+(n%3),j+3,3,2) }
+  [[-48,-10],[-30,-20],[-6,-30],[20,-26],[42,-12],[0,-6]].forEach(([a,b])=>disc(g,'#c9668f66',X(a)+sway,Y(b),Math.round(15*k),Math.round(11*k)));
+  limb(x-3,y+46,X(-16),Y(20),4,3); limb(x-3,y+46,X(12),Y(22),4,3);
+  // blossom clusters on the branch ends, with sky showing between them
+  const spots = [[-48,-12,13],[-34,0,15],[-28,-22,17],[-14,-36,15],[2,-20,19],[10,-40,14],[24,-24,17],[40,-12,15],[50,-24,10],[36,6,12],[-12,-2,14],[14,4,12],[-44,10,9]];
+  spots.forEach(([a,b,q],j)=>{
+    const cx = X(a)+sway*(1+j%3*.3), cy = Y(b), R = q*k;
+    for(let i=0;i<30;i++){
+      const an = i*2.4+j, d = Math.sqrt((i+.5)/30)*R, px = Math.round(cx+Math.cos(an)*d), py = Math.round(cy+Math.sin(an)*d*.8);
+      const c = ['#e08aab','#f2a9c4','#f7c3d6','#fbdbe7','#fff2f6'][Math.min(4,Math.max(0,Math.floor((R-(py-cy)-(px-cx)*.4)/(R*.5))+(i%3===0?1:0)))];
+      box(g,c,px-2,py-1,5,3); box(g,c,px-1,py-2,3,5);
+      if(i%6===0) box(g,'#a83f66',px,py,1,1);
+    }
+  });
+  // open flowers on top of the clusters
+  spots.forEach(([a,b,q],j)=>{
+    for(let i=0;i<3;i++){
+      const an = i*2.4+j*1.7, d = q*k*(.25+i*.27), px = Math.round(X(a)+sway*(1+j%3*.3)+Math.cos(an)*d), py = Math.round(Y(b)+Math.sin(an)*d*.8), c = (i+j)%3 ? '#fff4f8' : '#f7a8c6';
+      [[0,-3],[3,-1],[2,3],[-2,3],[-3,-1]].forEach(([u,v])=>box(g,c,px+u-1,py+v-1,3,3));
+      box(g,'#b0386a',px-1,py-1,2,2); box(g,'#ffd166',px,py,1,1);
+    }
+  });
+  // thin twigs poking out of the blossom, and a few drifting petals
+  [[-48,-14,-58,-28],[-14,-36,-18,-54],[10,-40,16,-57],[40,-14,56,-30],[-34,0,-56,0]].forEach(([a,b,c,d])=>{
+    limb(X(a),Y(b),X(c)+sway,Y(d),2,2); [.5,1].forEach(f=>{ const px = X(a+(c-a)*f)+sway, py = Y(b+(d-b)*f); box(g,'#f7c3d6',px-2,py-2,4,4) });
+  });
+  if(!still) for(let i=0;i<4;i++){ const f = (t/5200+i/4+x/900)%1; box(g,'#fbdbe7',x-r+i*r*.6+Math.sin(f*9+i)*8,y+f*(base-y),3,2) }
 }
 function drawStable(g,t){
   const d = new Date(), hr = skyHour(d);
@@ -1082,7 +1125,7 @@ function drawStable(g,t){
     // grass and wildflowers
     for(let i=0;i<70;i++){ const x = 336+(i*71)%300, y = 204+(i*29)%44; box(g,night?'#1d4230':'#4b9446',x,y,2,5); box(g,night?'#1d4230':'#4b9446',x+3,y+2,2,3);
       if(i%5===0) disc(g,['#ffffff','#ffd166','#ff8fb0','#b99cf0'][i%4],x+7,y+3,3) }
-    leafTree(g,408,112,34,true,t); leafTree(g,594,118,40,true,t); leafTree(g,506,136,20,false,t);
+    almondTree(g,502,132,28,t); almondTree(g,404,112,35,t); almondTree(g,592,116,40,t);
   }
   // barn wall
   box(g,'#6e3f24',0,28,330,224);
@@ -1179,7 +1222,7 @@ function drawStableActors(g,t){
   [0,1].forEach(n=>list.push({z:lifted?.n===n?999:HORSE_Y,draw:()=>drawHorse(g,t,n,riders[n])}));
   list.sort((a,b)=>a.z-b.z).forEach(o=>o.draw());
   if(held){ if(held.kind==='f') food(g,held); else { person(g,held.x,held.y,held.avatar); crown(g,held,held.y) } }
-  dust.forEach(d=>{ g.globalAlpha = d.life; disc(g,'#d8c49a',d.x,d.y,4) }); g.globalAlpha = 1;
+  dust.forEach(d=>{ g.globalAlpha = Math.min(1,d.life); disc(g,d.c||'#d8c49a',d.x,d.y,d.c?3:4) }); g.globalAlpha = 1;
   hearts.forEach(h=>{ g.globalAlpha = Math.min(1,h.life); [[0,0,4,4],[6,0,4,4],[0,3,10,3],[2,6,6,3],[4,9,2,2]].forEach(([a,b,w,q])=>box(g,'#ff4d74',h.x+a-5,h.y+b,w,q)); g.globalAlpha = 1 });
 }
 
